@@ -15,13 +15,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useAuth } from "../../context/AuthContext";
 import apiService, { AdminSearchData, AdminSearchItem, InstructorSearchData, InstructorSearchItem, NotificationItem, StudentSearchData, StudentSearchItem } from "../../services/api";
 import ctcLogo from "../../../assets/f6c46c16a776a1f63a42e49b36947669f8dcc942.png";
+import { RouterFallback } from "../RouterFallback";
 
 type HeaderSearchItem = AdminSearchItem | InstructorSearchItem | StudentSearchItem;
 type HeaderSearchResult = AdminSearchData | InstructorSearchData | StudentSearchData;
 
 export function AppLayout() {
   const location = useLocation();
-  const { role, user, logout } = useAuth();
+  const { role, user, logout, isLoading } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
@@ -160,6 +161,10 @@ export function AppLayout() {
       setInstructorProjectFilter("all");
     }
   }, [role, instructorProjectFilter]);
+
+  if (isLoading && !user) {
+    return <RouterFallback />;
+  }
 
   if (!user) {
     return <Navigate to="/login" replace />;
