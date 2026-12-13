@@ -162,7 +162,7 @@ export function AppLayout() {
     }
   }, [role, instructorProjectFilter]);
 
-  if (isLoading && !user) {
+  if (isLoading) {
     return <RouterFallback />;
   }
 

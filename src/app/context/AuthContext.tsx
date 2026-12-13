@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import apiService from "../services/api";
 
 export type Role = "student" | "instructor" | "admin";
@@ -28,15 +28,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const authRevision = useRef(0);
 
   useEffect(() => {
+    const revision = authRevision.current;
+
     const bootstrapAuth = async () => {
       try {
         const currentUser = await apiService.getCurrentUser();
+        if (revision !== authRevision.current) return;
         setUser(currentUser);
         setRole(currentUser.role);
         localStorage.setItem("userInfo", JSON.stringify(currentUser));
       } catch {
+        if (revision !== authRevision.current) return;
         const userInfo = localStorage.getItem("userInfo");
         if (userInfo) {
           try {
@@ -56,13 +61,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void bootstrapAuth();
   }, []);
 
-  const login = (userData: User) => {
+  const login = useCallback((userData: User) => {
+    authRevision.current += 1;
     setUser(userData);
     setRole(userData.role);
+    setIsLoading(false);
     localStorage.setItem("userInfo", JSON.stringify(userData));
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
+    authRevision.current += 1;
     try {
       await apiService.logoutUser();
     } catch(err) {
@@ -72,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setRole(null);
     localStorage.removeItem("userInfo");
     window.location.href = "/login";
-  };
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, role, login, logout, isLoading }}>

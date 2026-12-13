@@ -22,6 +22,10 @@ const isValidPassword = (value: string) => value.trim().length >= MIN_PASSWORD_L
 export function Auth() {
   const { pathname, search } = useLocation();
   const [isLogin, setIsLogin] = useState(pathname === "/login");
+  const [oauthCallbackPending, setOauthCallbackPending] = useState(() => {
+    const params = new URLSearchParams(search);
+    return params.get("oauth") === "success" && Boolean(params.get("token"));
+  });
   const navigate = useNavigate();
   const { login } = useAuth();
 
@@ -67,6 +71,8 @@ export function Auth() {
     if (oauthStatus === "success" && oauthToken) {
       // Store token in localStorage for cross-domain OAuth
       localStorage.setItem('jwt_token', oauthToken);
+      setOauthCallbackPending(true);
+      navigate(pathname, { replace: true });
       
       void (async () => {
         try {
@@ -75,7 +81,7 @@ export function Auth() {
           redirectByRole(currentUser.role);
         } catch {
           setErrorMsg("Social login completed, but we could not load your account. Please try again.");
-          navigate(pathname, { replace: true });
+          setOauthCallbackPending(false);
         }
       })();
 
@@ -251,19 +257,22 @@ export function Auth() {
   };
 
   const redirectByRole = (role: string) => {
-    switch (role) {
-      case "admin":
-        navigate("/app/admin");
-        break;
-      case "instructor":
-        navigate("/app/instructor/courses");
-        break;
-      case "student":
-      default:
-        navigate("/app/dashboard"); // The Dashboard acts as traffic controller or default student view
-        break;
-    }
+    const destination = role === "admin" ? "/app/admin" : "/app/dashboard";
+    navigate(destination, { replace: true });
   };
+
+  if (oauthCallbackPending) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white px-4 text-slate-600 dark:bg-[#0c0f1a] dark:text-slate-300"
+      >
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" aria-hidden="true" />
+        <p>Completing sign in...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white dark:bg-[#0c0f1a] px-4 py-12 relative overflow-hidden">
